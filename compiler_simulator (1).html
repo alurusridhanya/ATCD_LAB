@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compiler Design Simulator — Amrita</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════ */
+:root{
+  --bg:        #100800;
+  --panel:     #1c0e00;
+  --panel2:    #251200;
+  --border:    #5a2800;
+  --border2:   #7a3800;
+  --accent:    #ff9500;
+  --accent2:   #ff4500;
+  --gold:      #ffd060;
+  --warm:      #ff7040;
+  --green:     #3ddc84;
+  --text:      #f0cfa0;
+  --text-dim:  #7a5535;
+  --text-mute: #3a2010;
+  --glow-a:    0 0 16px rgba(255,149,0,0.45);
+  --glow-e:    0 0 14px rgba(255,69,0,0.55);
+  --glow-g:    0 0 14px rgba(61,220,132,0.4);
+}
+
+/* ══ BASE ══ */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  font-weight:500;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 0%,  rgba(140,55,0,0.28) 0%,transparent 100%),
+    radial-gradient(ellipse 50% 35% at 85% 100%, rgba(90,30,0,0.22) 0%,transparent 100%),
+    repeating-linear-gradient(0deg,  transparent 0,transparent 39px,rgba(90,40,0,0.07) 39px,rgba(90,40,0,0.07) 40px),
+    repeating-linear-gradient(90deg, transparent 0,transparent 39px,rgba(90,40,0,0.07) 39px,rgba(90,40,0,0.07) 40px);
+  pointer-events:none;z-index:0;
+}
+.wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 20px 32px;}
+
+/* ══ HEADER ══ */
+.site-header{
+  padding:22px 28px 18px;
+  margin-bottom:0;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg, rgba(30,14,0,0.95), rgba(22,10,0,0.8));
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.hdr-left{}
+.hdr-title{
+  font-family:'Cinzel',serif;
+  font-size:clamp(1.15rem,2.8vw,1.85rem);
+  font-weight:700;
+  color:var(--gold);
+  letter-spacing:3px;
+  line-height:1;
+  text-shadow:0 0 24px rgba(255,200,60,0.35);
+}
+.hdr-sub{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.68rem;
+  color:var(--text-dim);
+  letter-spacing:3px;
+  margin-top:6px;
+}
+.hdr-inst{
+  font-family:'Rajdhani',sans-serif;
+  font-size:0.85rem;
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:1px;
+  margin-top:3px;
+}
+.hdr-right{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:5px;
+}
+.hdr-badge{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.6rem;
+  letter-spacing:2px;
+  color:var(--gold);
+  border:1px solid rgba(255,208,96,0.25);
+  background:rgba(255,208,96,0.05);
+  padding:4px 12px;
+  text-align:center;
+  line-height:1.6;
+}
+.hdr-phase-tags{
+  display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;
+  font-family:'Share Tech Mono',monospace;font-size:0.58rem;
+}
+.hdr-tag{
+  padding:2px 7px;
+  border:1px solid rgba(255,149,0,0.2);
+  color:var(--text-dim);
+  background:rgba(255,149,0,0.05);
+  letter-spacing:1px;
+}
+
+/* ══ TABS ══ */
+.tabs{
+  display:flex;
+  border-bottom:2px solid var(--border);
+  margin-bottom:22px;
+  gap:2px;
+  background:var(--panel);
+  padding:0 4px;
+}
+.tab{
+  font-family:'Rajdhani',sans-serif;
+  font-size:0.8rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  padding:11px 20px;
+  cursor:pointer;
+  border:none;border-bottom:3px solid transparent;
+  color:var(--text-dim);
+  background:transparent;
+  transition:all .2s;
+  outline:none;
+}
+.tab:hover{color:var(--accent);}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* ══ COMPILER TAB CONTROLS ══ */
+.ctrl-bar{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:16px;
+  margin-bottom:18px;
+  align-items:end;
+}
+.input-col{display:flex;flex-direction:column;gap:10px;}
+.ctrl-label{
+  font-family:'Rajdhani',sans-serif;
+  font-size:0.72rem;font-weight:700;
+  color:var(--accent);letter-spacing:2px;text-transform:uppercase;
+}
+.tc-row{display:flex;gap:6px;flex-wrap:wrap;}
+
+/* test case chips */
+.tc-btn{
+  font-family:'Share Tech Mono',monospace;font-size:0.65rem;
+  background:var(--panel);
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  padding:4px 11px;cursor:pointer;
+  transition:all .18s;
+  clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+}
+.tc-btn:hover,.tc-btn.active{
+  background:rgba(255,149,0,0.1);border-color:var(--accent);
+  color:var(--accent);box-shadow:var(--glow-a);
+}
+.tc-btn.err{border-color:rgba(255,69,0,0.35);color:rgba(255,120,70,0.75);}
+.tc-btn.err:hover,.tc-btn.err.active{
+  background:rgba(255,69,0,0.1);border-color:var(--accent2);
+  color:var(--accent2);box-shadow:var(--glow-e);
+}
+
+textarea{
+  background:var(--panel);border:1px solid var(--border);
+  color:var(--gold);font-family:'Share Tech Mono',monospace;font-size:0.83rem;
+  padding:13px;resize:vertical;min-height:98px;width:100%;
+  outline:none;transition:border-color .25s;line-height:1.65;
+}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 10px rgba(255,149,0,0.12);}
+
+.bottom-row{
+  display:flex;align-items:center;gap:16px;
+  font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--text-dim);
+}
+.bottom-row input[type=range]{accent-color:var(--accent);width:100px;}
+
+.run-btn{
+  background:linear-gradient(160deg,#4a1400,#7a2800);
+  border:1px solid var(--accent);
+  color:var(--gold);
+  font-family:'Cinzel',serif;font-size:0.72rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  padding:15px 28px;cursor:pointer;
+  transition:all .25s;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  white-space:nowrap;align-self:flex-end;
+  line-height:1.5;
+}
+.run-btn:hover{
+  background:linear-gradient(160deg,#6a2000,#a03800);
+  box-shadow:var(--glow-a);transform:scale(1.02);
+}
+.run-btn:active{transform:scale(0.97);}
+
+/* ══ PROGRESS ══ */
+.progress-bar{height:2px;background:var(--border);margin-bottom:20px;overflow:hidden;}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent),var(--gold));transition:width .35s ease;box-shadow:var(--glow-a);}
+
+/* ══ PIPELINE ══ */
+.pipeline{
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:22px;overflow-x:auto;padding:8px 0;
+  gap:0;
+}
+.ph-node{display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .3s;}
+.ph-icon{
+  width:50px;height:50px;
+  border:2px solid var(--border);background:var(--panel);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;transition:all .35s;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+}
+.ph-node.active .ph-icon{border-color:var(--accent);background:rgba(255,149,0,0.12);box-shadow:var(--glow-a);animation:phPulse 1s infinite;}
+.ph-node.done  .ph-icon{border-color:var(--green);background:rgba(61,220,132,0.08);box-shadow:var(--glow-g);}
+.ph-node.error .ph-icon{border-color:var(--accent2);background:rgba(255,69,0,0.1);box-shadow:var(--glow-e);}
+.ph-lbl{
+  font-family:'Rajdhani',sans-serif;font-size:0.52rem;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;
+  color:var(--text-dim);text-align:center;max-width:68px;line-height:1.3;
+}
+.ph-node.active .ph-lbl{color:var(--accent);}
+.ph-node.done   .ph-lbl{color:var(--green);}
+.ph-node.error  .ph-lbl{color:var(--accent2);}
+.ph-arrow{
+  width:28px;height:2px;background:var(--border);
+  position:relative;margin-bottom:20px;flex-shrink:0;transition:background .35s;
+}
+.ph-arrow.lit{background:var(--green);box-shadow:var(--glow-g);}
+.ph-arrow::after{
+  content:'';position:absolute;right:-5px;top:-4px;
+  border-left:8px solid var(--border);
+  border-top:5px solid transparent;border-bottom:5px solid transparent;
+  transition:border-left-color .35s;
+}
+.ph-arrow.lit::after{border-left-color:var(--green);}
+@keyframes phPulse{0%,100%{box-shadow:0 0 8px rgba(255,149,0,0.4);}50%{box-shadow:0 0 22px rgba(255,149,0,0.75),0 0 36px rgba(255,149,0,0.25);}}
+
+/* ══ PHASE PANELS ══ */
+.phases-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:13px;margin-bottom:18px;}
+.ph-panel{background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--border);overflow:hidden;transition:all .35s;opacity:0.38;}
+.ph-panel.active{opacity:1;border-top-color:var(--accent);box-shadow:0 0 14px rgba(255,149,0,0.12);}
+.ph-panel.done  {opacity:1;border-top-color:var(--green); box-shadow:0 0 10px rgba(61,220,132,0.08);}
+.ph-panel.error {opacity:1;border-top-color:var(--accent2);box-shadow:0 0 10px rgba(255,69,0,0.1);}
+
+.ph-hdr{
+  display:flex;align-items:center;gap:9px;
+  padding:9px 13px;border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,0.15);
+}
+.ph-num{
+  font-family:'Cinzel',serif;font-size:0.62rem;
+  color:var(--accent);background:rgba(255,149,0,0.08);
+  padding:2px 7px;border:1px solid rgba(255,149,0,0.25);
+  clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+}
+.ph-name{font-family:'Rajdhani',sans-serif;font-size:0.76rem;font-weight:700;letter-spacing:2px;color:var(--text);}
+.ph-status{margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:0.62rem;}
+.ph-status.ok {color:var(--green);}
+.ph-status.run{color:var(--accent);animation:blink .8s infinite;}
+.ph-status.err{color:var(--accent2);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+/* IO strip */
+.io-strip{
+  display:none;
+  border-top:1px dashed rgba(90,40,0,0.65);
+  border-bottom:1px dashed rgba(90,40,0,0.65);
+  background:rgba(0,0,0,0.2);
+}
+.io-row{display:flex;}
+.io-half{flex:1;padding:6px 12px;}
+.io-in{border-right:1px dashed rgba(90,40,0,0.65);}
+.io-cap{
+  font-family:'Rajdhani',sans-serif;font-size:0.5rem;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px;
+}
+.io-in .io-cap{color:var(--warm);}
+.io-out .io-cap{color:var(--green);}
+.io-val{font-family:'Share Tech Mono',monospace;font-size:0.64rem;color:var(--text-dim);line-height:1.4;word-break:break-all;}
+
+.ph-body{
+  padding:11px 13px;
+  font-family:'Share Tech Mono',monospace;font-size:0.72rem;line-height:1.7;
+  min-height:105px;max-height:235px;overflow-y:auto;
+  color:var(--text);
+}
+.ph-body::-webkit-scrollbar{width:3px;}
+.ph-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* token chips */
+.tok{display:inline-block;padding:1px 6px;margin:2px;border-radius:2px;font-size:0.68rem;}
+.tk-kw  {background:rgba(255,112,64,.18);color:#ffb090;border:1px solid rgba(255,112,64,.32);}
+.tk-id  {background:rgba(255,208,96,.1); color:var(--gold);border:1px solid rgba(255,208,96,.22);}
+.tk-int {background:rgba(61,220,132,.08);color:var(--green);border:1px solid rgba(61,220,132,.18);}
+.tk-flt {background:rgba(255,210,60,.1); color:#ffde70;border:1px solid rgba(255,210,60,.25);}
+.tk-op  {background:rgba(255,69,0,.13);  color:#ff9070;border:1px solid rgba(255,69,0,.28);}
+.tk-pun {background:rgba(255,255,255,.04);color:#998877;border:1px solid rgba(255,255,255,.08);}
+.tk-str {background:rgba(255,210,0,.08); color:#ffd060;border:1px solid rgba(255,210,0,.18);}
+.tk-unk {background:rgba(255,0,60,.14);  color:#ff4466;border:1px solid rgba(255,0,60,.35);}
+
+/* AST */
+.tree-root{padding-left:0;border-left:none;}
+.tree-node{padding-left:16px;border-left:1px dashed rgba(90,40,0,0.7);margin:2px 0;}
+.t-tag{color:#ffb080;}
+.t-val{color:var(--green);}
+
+/* symbol table */
+.sym-tbl{width:100%;border-collapse:collapse;font-size:0.68rem;}
+.sym-tbl th{
+  background:rgba(255,149,0,0.08);color:var(--accent);
+  padding:5px 9px;text-align:left;
+  border:1px solid var(--border);
+  font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:1px;font-size:0.72rem;
+}
+.sym-tbl td{padding:4px 9px;border:1px solid rgba(90,40,0,0.45);color:var(--text);}
+.sym-tbl tr:nth-child(even) td{background:rgba(255,255,255,0.015);}
+
+/* IR */
+.ir-ln{color:var(--text-dim);line-height:1.8;}
+.ir-lbl{color:var(--accent2);font-weight:bold;}
+.ir-op {color:var(--accent);}
+.ir-reg{color:var(--green);}
+
+/* exec trace */
+.ex-step{
+  display:flex;gap:10px;padding:4px 0;
+  border-bottom:1px solid rgba(90,40,0,0.28);
+  animation:slideIn .25s ease;
+}
+.ex-step:last-child{border-bottom:none;}
+.ex-pc{color:var(--accent2);min-width:38px;flex-shrink:0;}
+.ex-ins{color:var(--accent);flex:1;word-break:break-all;}
+.ex-res{color:var(--green);text-align:right;flex-shrink:0;padding-left:8px;}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+
+/* error box */
+.err-box{background:rgba(255,69,0,0.06);border:1px solid rgba(255,69,0,0.45);padding:11px 13px;margin:5px 0;}
+.err-ttl{font-family:'Rajdhani',sans-serif;font-size:0.68rem;font-weight:700;color:var(--accent2);letter-spacing:2px;margin-bottom:5px;}
+.err-msg{font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:#ffaa88;line-height:1.6;}
+.err-hint{font-family:'Share Tech Mono',monospace;font-size:0.66rem;color:var(--text-dim);margin-top:5px;padding-top:5px;border-top:1px dashed rgba(255,69,0,0.2);}
+
+/* final output */
+.final-out{background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--accent2);padding:16px;margin-bottom:20px;}
+.final-out h3{font-family:'Rajdhani',sans-serif;font-size:0.8rem;font-weight:700;color:var(--accent2);letter-spacing:3px;margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+.out-line{font-family:'Share Tech Mono',monospace;font-size:0.88rem;color:var(--green);padding:3px 0 3px 12px;border-left:3px solid var(--green);margin:3px 0;}
+.err-line{font-family:'Share Tech Mono',monospace;font-size:0.82rem;color:var(--accent2);padding:7px 12px;border-left:3px solid var(--accent2);background:rgba(255,69,0,0.04);margin:3px 0;}
+
+/* ══ GRAMMAR TAB ══ */
+.card{background:var(--panel);border:1px solid var(--border);padding:20px;margin-bottom:14px;}
+.card-title{
+  font-family:'Cinzel',serif;font-size:0.85rem;color:var(--gold);
+  letter-spacing:3px;margin-bottom:14px;
+  padding-bottom:10px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.gram-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px 24px;}
+.gram-rule{
+  font-family:'Share Tech Mono',monospace;font-size:0.73rem;
+  line-height:2;padding:3px 0;
+  border-bottom:1px dashed rgba(90,40,0,0.3);
+}
+.gram-rule:last-child{border-bottom:none;}
+.r-nt {color:var(--gold);font-weight:bold;}
+.r-arr{color:var(--text-dim);margin:0 7px;}
+.r-sym{color:var(--accent);}
+.r-ter{color:var(--green);}
+.r-alt{color:var(--border2);margin:0 5px;}
+.r-eps{color:#ff8060;font-style:italic;}
+
+/* ══ FIRST/FOLLOW TAB ══ */
+.ff-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.ff-card{background:var(--panel);border:1px solid var(--border);padding:18px;}
+.ff-card .card-title{font-size:0.8rem;margin-bottom:12px;}
+.nt-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;}
+.nt-chip{
+  font-family:'Share Tech Mono',monospace;font-size:0.66rem;
+  background:var(--panel2);border:1px solid var(--border);
+  color:var(--text-dim);padding:4px 11px;cursor:pointer;transition:all .18s;
+}
+.nt-chip:hover,.nt-chip.active{background:rgba(255,149,0,0.1);border-color:var(--accent);color:var(--accent);}
+.ff-out{font-family:'Share Tech Mono',monospace;font-size:0.75rem;line-height:2;min-height:80px;max-height:340px;overflow-y:auto;}
+.ff-out::-webkit-scrollbar{width:3px;}
+.ff-out::-webkit-scrollbar-thumb{background:var(--border2);}
+.ff-row{margin:2px 0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.ff-nt {color:var(--gold);}
+.ff-eq {color:var(--text-dim);margin:0 2px;}
+.ff-el {display:inline-block;padding:1px 8px;margin:2px;font-size:0.68rem;border-radius:2px;}
+.ff-el.nt  {background:rgba(255,208,96,.1);border:1px solid rgba(255,208,96,.22);color:var(--accent);}
+.ff-el.ter {background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.2);color:var(--green);}
+.ff-el.eps {background:rgba(255,69,0,.1);border:1px solid rgba(255,69,0,.25);color:#ff8060;}
+.ff-el.dol {background:rgba(255,208,96,.08);border:1px solid rgba(255,208,96,.2);color:var(--gold);}
+.ff-explain{font-family:'Share Tech Mono',monospace;font-size:0.66rem;color:var(--text-dim);margin-top:8px;padding:8px;border:1px dashed rgba(90,40,0,0.5);line-height:1.6;}
+
+/* ══ LL(1) TABLE TAB ══ */
+.ll1-scroll{overflow-x:auto;margin-top:4px;}
+.ll1-tbl{border-collapse:collapse;font-family:'Share Tech Mono',monospace;font-size:0.65rem;min-width:900px;}
+.ll1-tbl th{
+  background:rgba(255,149,0,0.12);color:var(--gold);
+  padding:7px 10px;border:1px solid var(--border2);
+  font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:1px;
+  white-space:nowrap;text-align:center;font-size:0.72rem;
+}
+.ll1-tbl th.nt-col{background:rgba(255,208,96,0.08);min-width:110px;}
+.ll1-tbl td{
+  padding:5px 9px;border:1px solid rgba(90,40,0,0.45);
+  color:var(--text-mute);min-width:105px;vertical-align:top;
+  font-size:0.62rem;line-height:1.55;
+}
+.ll1-tbl td.nt-cell{background:rgba(255,149,0,0.07);color:var(--accent);font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.75rem;}
+.ll1-tbl td.hit{background:rgba(61,220,132,0.05);color:var(--green);}
+.ll1-tbl td.hit:hover{background:rgba(61,220,132,0.12);cursor:default;}
+.ll1-legend{display:flex;gap:14px;margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:0.64rem;color:var(--text-dim);}
+.ll1-legend span{display:flex;align-items:center;gap:5px;}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+/* info box */
+.info-card{
+  background:var(--panel);border:1px solid var(--border);
+  padding:14px 16px;margin-bottom:14px;
+  font-family:'Share Tech Mono',monospace;font-size:0.71rem;
+  color:var(--text-dim);line-height:1.75;
+}
+.info-card h3{
+  font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.78rem;
+  color:var(--accent);letter-spacing:2px;margin-bottom:8px;
+}
+.info-card strong{color:var(--text);}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:900px){
+  .ff-grid{grid-template-columns:1fr;}
+  .ctrl-bar{grid-template-columns:1fr;}
+  .hdr-right{display:none;}
+}
+@media(max-width:700px){
+  .pipeline{gap:0;transform:scale(0.8);transform-origin:center;}
+  .phases-grid{grid-template-columns:1fr;}
+  .gram-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══ HEADER ══ -->
+<div class="site-header">
+  <div class="hdr-left">
+    <div class="hdr-title">Compiler Design Simulator</div>
+    <div class="hdr-inst">Amrita School of Engineering</div>
+    <div class="hdr-sub">[ DEPT. OF COMPUTER SCIENCE &amp; ENGINEERING ]</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-badge">SIMULATION MODE<br>PSEUDO-ASSEMBLY OUTPUT<br><span style="color:var(--green);font-size:0.58rem">LL(1) · FIRST · FOLLOW</span></div>
+    <div class="hdr-phase-tags">
+      <span class="hdr-tag">LEXICAL</span><span class="hdr-tag">SYNTAX</span><span class="hdr-tag">SEMANTIC</span>
+      <span class="hdr-tag">IR</span><span class="hdr-tag">CODEGEN</span><span class="hdr-tag">EXEC</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TABS ══ -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('compiler',this)">⚙ Compiler</button>
+  <button class="tab" onclick="switchTab('grammar',this)">📐 Grammar</button>
+  <button class="tab" onclick="switchTab('firstfollow',this)">∑ FIRST / FOLLOW</button>
+  <button class="tab" onclick="switchTab('ll1',this)">📊 LL(1) Table</button>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 1 — COMPILER
+════════════════════════════════════════ -->
+<div id="tab-compiler" class="tab-pane active">
+
+<div class="ctrl-bar">
+  <div class="input-col">
+    <div class="ctrl-label">
+      ▸ Test Cases
+      <span style="color:var(--warm);font-size:0.6rem;font-weight:500;letter-spacing:1px;text-transform:none;margin-left:8px;">amber = valid &nbsp;·&nbsp; red = error</span>
+    </div>
+    <div class="tc-row" id="tcRow"></div>
+    <textarea id="codeInput" rows="5" spellcheck="false" placeholder="Select a test case above, or type custom code here…"></textarea>
+    <div class="bottom-row">
+      <span>Phase delay:</span>
+      <input type="range" id="speedSlider" min="100" max="1400" value="600" step="100">
+      <span id="speedLabel">600 ms</span>
+    </div>
+  </div>
+  <button class="run-btn" onclick="runCompiler()">▶ Compile<br>&amp; Run</button>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="pBar"></div></div>
+<div class="pipeline" id="pipeline"></div>
+<div class="phases-grid" id="phasesGrid"></div>
+
+<div class="final-out" id="finalOut" style="display:none">
+  <h3>▸ Program Output &nbsp;<span id="finalStatus"></span></h3>
+  <div id="finalLines"></div>
+</div>
+
+</div><!-- /tab-compiler -->
+
+<!-- ════════════════════════════════════════
+     TAB 2 — GRAMMAR
+════════════════════════════════════════ -->
+<div id="tab-grammar" class="tab-pane">
+<div class="card">
+  <div class="card-title">
+    📐 Context-Free Grammar (CFG)
+    <span style="font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--text-dim);letter-spacing:1px;font-weight:400">
+      &nbsp;— <span style="color:var(--gold)">GOLD</span> = Non-terminals &nbsp;·&nbsp; <span style="color:var(--green)">GREEN</span> = Terminals &nbsp;·&nbsp; <span style="color:#ff8060">ITALIC</span> = ε
+    </span>
+  </div>
+  <div class="gram-grid" id="gramDisplay"></div>
+</div>
+<div class="info-card">
+  <h3>Grammar Properties</h3>
+  This grammar is <strong>LL(1)</strong> — Left-to-right scan, Leftmost derivation, 1-token lookahead.<br>
+  It is <strong>Context-Free</strong> and suitable for both recursive-descent and table-driven parsing.<br>
+  The grammar has <strong>no left recursion</strong> and is <strong>left-factored</strong> for LL(1) compatibility.<br><br>
+  <strong>Derivation example:</strong> <span style="color:var(--text)">int a = 5 + 3;</span><br>
+  <span style="color:rgba(122,85,53,0.9)">stmt → decl → TYPE id = expr ; → int id = addSub ; → int id = mulDiv addTail ; → int id = primary mulTail addTail ; → int id = num num ε ;</span>
+</div>
+</div><!-- /tab-grammar -->
+
+<!-- ════════════════════════════════════════
+     TAB 3 — FIRST / FOLLOW
+════════════════════════════════════════ -->
+<div id="tab-firstfollow" class="tab-pane">
+<div class="info-card">
+  <h3>Definitions</h3>
+  <strong>FIRST(A)</strong>: The set of terminals that can begin any string derivable from A. If A →* ε, then ε ∈ FIRST(A).<br>
+  <strong>FOLLOW(A)</strong>: The set of terminals that can appear immediately to the right of A in some sentential form. $ ∈ FOLLOW(Start).<br>
+  <strong>Construction</strong>: FIRST sets are computed bottom-up from terminals. FOLLOW sets are computed top-down using FIRST sets and production rules.
+</div>
+<div class="ff-grid">
+  <div class="ff-card">
+    <div class="card-title">∑ FIRST Sets</div>
+    <div class="nt-chips" id="firstChips"></div>
+    <div class="ff-out" id="firstOut"></div>
+  </div>
+  <div class="ff-card">
+    <div class="card-title">∑ FOLLOW Sets</div>
+    <div class="nt-chips" id="followChips"></div>
+    <div class="ff-out" id="followOut"></div>
+  </div>
+</div>
+</div><!-- /tab-firstfollow -->
+
+<!-- ════════════════════════════════════════
+     TAB 4 — LL(1) TABLE
+════════════════════════════════════════ -->
+<div id="tab-ll1" class="tab-pane">
+<div class="info-card">
+  <h3>LL(1) Predictive Parsing Table — Construction Rules</h3>
+  For each production <strong>A → α</strong>:<br>
+  &nbsp;&nbsp;1. For each terminal <em>a</em> ∈ FIRST(α): add <em>A → α</em> to <strong>M[A, a]</strong><br>
+  &nbsp;&nbsp;2. If ε ∈ FIRST(α): for each <em>b</em> ∈ FOLLOW(A): add <em>A → α</em> to <strong>M[A, b]</strong><br>
+  &nbsp;&nbsp;3. If ε ∈ FIRST(α) and $ ∈ FOLLOW(A): add <em>A → α</em> to <strong>M[A, $]</strong><br>
+  <br>
+  <strong>Using the table:</strong> Row = non-terminal on stack top · Column = current lookahead token · Cell = production to apply (expand).
+</div>
+<div class="card">
+  <div class="card-title">📊 M[Non-terminal, Terminal]</div>
+  <div class="ll1-scroll" id="ll1Wrap"></div>
+  <div class="ll1-legend">
+    <span><div class="leg-dot" style="background:rgba(61,220,132,0.45)"></div><span style="color:var(--green)">Production rule exists</span></span>
+    <span><div class="leg-dot" style="background:rgba(90,40,0,0.5)"></div><span>Empty — error / synchronise</span></span>
+  </div>
+</div>
+</div><!-- /tab-ll1 -->
+
+</div><!-- /wrap -->
+
+<script>
+'use strict';
+// ════════════════════════════════════════════
+//  DATA — TEST CASES
+// ════════════════════════════════════════════
+const TC = [
+  {label:'TC1: Arithmetic', err:false,
+   code:`int a = 5;\nint b = 3;\nint c = a + b * 2;\nprint(c);`},
+  {label:'TC2: If-Else', err:false,
+   code:`int x = 10;\nif (x > 5) {\n  print(x);\n} else {\n  print(0);\n}`},
+  {label:'TC3: While Loop', err:false,
+   code:`int i = 1;\nint sum = 0;\nwhile (i <= 5) {\n  sum = sum + i;\n  i = i + 1;\n}\nprint(sum);`},
+  {label:'TC4: Max(a,b)', err:false,
+   code:`int a = 4;\nint b = 7;\nint max = a;\nif (b > a) {\n  max = b;\n}\nprint(max);`},
+  {label:'TC5: Factorial', err:false,
+   code:`int n = 6;\nint fact = 1;\nint i = 1;\nwhile (i <= n) {\n  fact = fact * i;\n  i = i + 1;\n}\nprint(fact);`},
+  {label:'TC6: String', err:false,
+   code:`string name = "World";\nprint(name);`},
+  {label:'ERR1: int=float', err:true,
+   code:`int a = 5.0;\nint b = 3;\nint c = a + b * 2;\nprint(c);`},
+  {label:'ERR2: Bad Expr', err:true,
+   code:`int a = 5;\nint b = a + ;\nprint(b);`},
+  {label:'ERR3: Undeclared', err:true,
+   code:`int a = 5;\nint c = a + z;\nprint(c);`},
+  {label:'ERR4: Redeclare', err:true,
+   code:`int x = 10;\nint x = 20;\nprint(x);`},
+  {label:'ERR5: str+int', err:true,
+   code:`string s = "Hi";\nint n = 5;\nint bad = s + n;\nprint(bad);`},
+  {label:'ERR6: Miss )', err:true,
+   code:`int a = 5;\nif (a > 3 {\n  print(a);\n}`},
+];
+
+// ════════════════════════════════════════════
+//  DATA — GRAMMAR
+// ════════════════════════════════════════════
+const GRAMMAR = [
+  {nt:'program',    prods:[['stmt','program'],['ε']]},
+  {nt:'stmt',       prods:[['decl'],['assign'],['ifStmt'],['whileStmt'],['printStmt']]},
+  {nt:'decl',       prods:[['TYPE','id','=','expr',';']]},
+  {nt:'assign',     prods:[['id','=','expr',';']]},
+  {nt:'ifStmt',     prods:[['if','(','expr',')','block','elseClause']]},
+  {nt:'elseClause', prods:[['else','block'],['ε']]},
+  {nt:'whileStmt',  prods:[['while','(','expr',')','block']]},
+  {nt:'printStmt',  prods:[['print','(','expr',')',';']]},
+  {nt:'block',      prods:[['{','program','}']]},
+  {nt:'expr',       prods:[['cmp']]},
+  {nt:'cmp',        prods:[['addSub','cmpTail']]},
+  {nt:'cmpTail',    prods:[['RELOP','addSub'],['ε']]},
+  {nt:'addSub',     prods:[['mulDiv','addTail']]},
+  {nt:'addTail',    prods:[['ADDOP','mulDiv','addTail'],['ε']]},
+  {nt:'mulDiv',     prods:[['primary','mulTail']]},
+  {nt:'mulTail',    prods:[['MULOP','primary','mulTail'],['ε']]},
+  {nt:'primary',    prods:[['num'],['float'],['string'],['id'],['(','expr',')']]},
+];
+const NT_SET = new Set(GRAMMAR.map(r => r.nt));
+
+// ════════════════════════════════════════════
+//  DATA — FIRST / FOLLOW
+// ════════════════════════════════════════════
+const FIRST = {
+  program:    ['int','float','string','id','if','while','print','ε'],
+  stmt:       ['int','float','string','id','if','while','print'],
+  decl:       ['int','float','string'],
+  assign:     ['id'],
+  ifStmt:     ['if'],
+  elseClause: ['else','ε'],
+  whileStmt:  ['while'],
+  printStmt:  ['print'],
+  block:      ['{'],
+  expr:       ['num','float','string','id','('],
+  cmp:        ['num','float','string','id','('],
+  cmpTail:    ['RELOP','ε'],
+  addSub:     ['num','float','string','id','('],
+  addTail:    ['+','-','ε'],
+  mulDiv:     ['num','float','string','id','('],
+  mulTail:    ['*','/','ε'],
+  primary:    ['num','float','string','id','('],
+};
+const FOLLOW = {
+  program:    ['$','}'],
+  stmt:       ['int','float','string','id','if','while','print','$','}'],
+  decl:       ['int','float','string','id','if','while','print','$','}'],
+  assign:     ['int','float','string','id','if','while','print','$','}'],
+  ifStmt:     ['int','float','string','id','if','while','print','$','}'],
+  elseClause: ['int','float','string','id','if','while','print','$','}'],
+  whileStmt:  ['int','float','string','id','if','while','print','$','}'],
+  printStmt:  ['int','float','string','id','if','while','print','$','}'],
+  block:      ['int','float','string','id','if','while','print','else','$','}'],
+  expr:       [')',';'],
+  cmp:        [')',';'],
+  cmpTail:    [')',';'],
+  addSub:     ['RELOP',')',';'],
+  addTail:    ['RELOP',')',';'],
+  mulDiv:     ['+','-','RELOP',')',';'],
+  mulTail:    ['+','-','RELOP',')',';'],
+  primary:    ['*','/','+','-','RELOP',')',';'],
+};
+const FF_EXPLAIN = {
+  first:{
+    program:    'Contains all tokens that can start a statement plus ε (program can be empty or end at }).',
+    stmt:       'Union of FIRST sets of all statement alternatives: decl, assign, ifStmt, whileStmt, printStmt.',
+    decl:       'A declaration must begin with a type keyword: int, float, or string.',
+    assign:     'An assignment always starts with an identifier (variable name).',
+    ifStmt:     'An if-statement always begins with the keyword "if".',
+    elseClause: 'The else clause either begins with "else" or is empty (ε), making it optional.',
+    whileStmt:  'A while-statement always begins with the keyword "while".',
+    printStmt:  'A print-statement always begins with the keyword "print".',
+    block:      'A block always starts with an opening brace {.',
+    expr:       'An expression can start with any primary: number, float, string, identifier, or (.',
+    cmp:        'FIRST(cmp) = FIRST(addSub) = all expression starters.',
+    cmpTail:    'Either a relational operator (RELOP) follows, or nothing (ε).',
+    addSub:     'FIRST(addSub) = FIRST(mulDiv) = all expression starters.',
+    addTail:    'Either + or - follows an addSub term, or nothing (ε) if done.',
+    mulDiv:     'FIRST(mulDiv) = FIRST(primary) = all expression starters.',
+    mulTail:    'Either * or / follows a primary, or nothing (ε) if done.',
+    primary:    'A primary is a number, float literal, string, identifier, or parenthesised expression.',
+  },
+  follow:{
+    program:    'Program is followed by $ (end of input) or } (end of a block).',
+    stmt:       'A statement can be followed by another statement or the end of a block/input.',
+    decl:       'Same as FOLLOW(stmt) — declarations appear in statement position.',
+    assign:     'Same as FOLLOW(stmt).',
+    ifStmt:     'Same as FOLLOW(stmt).',
+    elseClause: 'Same as FOLLOW(ifStmt) = FOLLOW(stmt). The else clause ends the if statement.',
+    whileStmt:  'Same as FOLLOW(stmt).',
+    printStmt:  'Same as FOLLOW(stmt).',
+    block:      'A block can be followed by else (in if-else) or by FOLLOW(stmt) for while/if bodies.',
+    expr:       'Expressions appear inside ( ... ) or before ; — so ) and ; follow.',
+    cmp:        'FOLLOW(cmp) = FOLLOW(expr) = { ), ; }.',
+    cmpTail:    'FOLLOW(cmpTail) = FOLLOW(cmp) = { ), ; }.',
+    addSub:     'Follows RELOP in cmpTail, or follows from FOLLOW(cmp) = { RELOP, ), ; }.',
+    addTail:    'FOLLOW(addTail) = FOLLOW(addSub) = { RELOP, ), ; }.',
+    mulDiv:     'A mulDiv is followed by +/- (in addTail), or RELOP, ), ; from outer context.',
+    mulTail:    'FOLLOW(mulTail) = FOLLOW(mulDiv) = { +, -, RELOP, ), ; }.',
+    primary:    'A primary is followed by */÷ (in mulTail) or any of the addTail / cmpTail followers.',
+  },
+};
+
+// ════════════════════════════════════════════
+//  DATA — LL(1) TABLE
+// ════════════════════════════════════════════
+const LL1_COLS = ['int','float','string','id','if','while','print','(',')','{','}',';','RELOP','+','-','*','/','else','$'];
+const LL1_NTS  = ['program','stmt','decl','assign','ifStmt','elseClause','whileStmt','printStmt','block','expr','cmp','cmpTail','addSub','addTail','mulDiv','mulTail','primary'];
+const LL1 = {
+  program:    {int:'stmt program',float:'stmt program',string:'stmt program',id:'stmt program',if:'stmt program',while:'stmt program',print:'stmt program','}':'ε','$':'ε'},
+  stmt:       {int:'decl',float:'decl',string:'decl',id:'assign',if:'ifStmt',while:'whileStmt',print:'printStmt'},
+  decl:       {int:'TYPE id = expr ;',float:'TYPE id = expr ;',string:'TYPE id = expr ;'},
+  assign:     {id:'id = expr ;'},
+  ifStmt:     {if:'if ( expr ) block elseClause'},
+  elseClause: {else:'else block','}':'ε',int:'ε',float:'ε',string:'ε',id:'ε',if:'ε',while:'ε',print:'ε','$':'ε'},
+  whileStmt:  {while:'while ( expr ) block'},
+  printStmt:  {print:'print ( expr ) ;'},
+  block:      {'{':'{ program }'},
+  expr:       {num:'cmp',float:'cmp',string:'cmp',id:'cmp','(':'cmp'},
+  cmp:        {num:'addSub cmpTail',float:'addSub cmpTail',string:'addSub cmpTail',id:'addSub cmpTail','(':'addSub cmpTail'},
+  cmpTail:    {RELOP:'RELOP addSub',')':'ε',';':'ε'},
+  addSub:     {num:'mulDiv addTail',float:'mulDiv addTail',string:'mulDiv addTail',id:'mulDiv addTail','(':'mulDiv addTail'},
+  addTail:    {'+':'+ mulDiv addTail','-':'- mulDiv addTail',RELOP:'ε',')':'ε',';':'ε'},
+  mulDiv:     {num:'primary mulTail',float:'primary mulTail',string:'primary mulTail',id:'primary mulTail','(':'primary mulTail'},
+  mulTail:    {'*':'* primary mulTail','/':'/ primary mulTail','+':'ε','-':'ε',RELOP:'ε',')':'ε',';':'ε'},
+  primary:    {num:'num',float:'float',string:'string',id:'id','(':'( expr )'},
+};
+
+// ════════════════════════════════════════════
+//  PHASES CONFIG
+// ════════════════════════════════════════════
+const PHASES = [
+  {id:'lexer',  name:'Lexical\nAnalysis',   icon:'🔤'},
+  {id:'parser', name:'Syntax\nAnalysis',    icon:'🌳'},
+  {id:'sem',    name:'Semantic\nAnalysis',  icon:'🔍'},
+  {id:'ir',     name:'Intermediate\nCode',  icon:'📋'},
+  {id:'cg',     name:'Code\nGeneration',    icon:'⚙'},
+  {id:'exec',   name:'Execution\nTrace',    icon:'▶'},
+];
+
+// ════════════════════════════════════════════
+//  KEYWORDS
+// ════════════════════════════════════════════
+const KEYWORDS = ['int','string','float','if','else','while','print','return'];
+
+// ════════════════════════════════════════════
+//  TAB SWITCH
+// ════════════════════════════════════════════
+function switchTab(name, btn){
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ════════════════════════════════════════════
+//  BUILD GRAMMAR TAB
+// ════════════════════════════════════════════
+function buildGrammar(){
+  const g = document.getElementById('gramDisplay');
+  GRAMMAR.forEach(rule => {
+    const d = document.createElement('div');
+    d.className = 'gram-rule';
+    const rhs = rule.prods.map(prod =>
+      prod.map(s => {
+        if(s === 'ε') return `<span class="r-eps">ε</span>`;
+        if(NT_SET.has(s)) return `<span class="r-sym">${s}</span>`;
+        return `<span class="r-ter">${s}</span>`;
+      }).join(' ')
+    ).join(`<span class="r-alt"> | </span>`);
+    d.innerHTML = `<span class="r-nt">${rule.nt}</span><span class="r-arr"> → </span>${rhs}`;
+    g.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════
+//  BUILD FIRST / FOLLOW TAB
+// ════════════════════════════════════════════
+function elChip(s){
+  if(s === 'ε') return `<span class="ff-el eps">ε</span>`;
+  if(s === '$') return `<span class="ff-el dol">$</span>`;
+  if(NT_SET.has(s)) return `<span class="ff-el nt">${s}</span>`;
+  return `<span class="ff-el ter">${s}</span>`;
+}
+function renderFFAll(sets, el){
+  el.innerHTML = Object.entries(sets).map(([nt,arr]) =>
+    `<div class="ff-row"><span class="ff-nt">${nt}</span><span class="ff-eq"> → {</span>${arr.map(elChip).join('')}<span class="ff-eq">}</span></div>`
+  ).join('');
+}
+function renderFFSingle(type, nt, el){
+  const sets = type === 'first' ? FIRST : FOLLOW;
+  const arr = sets[nt] || [];
+  const exp = FF_EXPLAIN[type]?.[nt] || '';
+  el.innerHTML =
+    `<div class="ff-row" style="font-size:.82rem"><span class="ff-nt">${type.toUpperCase()}(${nt})</span><span class="ff-eq"> = {</span>${arr.map(elChip).join('')}<span class="ff-eq">}</span></div>` +
+    (exp ? `<div class="ff-explain">💡 ${exp}</div>` : '');
+}
+function buildFFTab(){
+  ['first','follow'].forEach(type => {
+    const chips = document.getElementById(type+'Chips');
+    const out   = document.getElementById(type+'Out');
+    const sets  = type === 'first' ? FIRST : FOLLOW;
+    renderFFAll(sets, out);
+    Object.keys(sets).forEach(nt => {
+      const b = document.createElement('button');
+      b.className = 'nt-chip';
+      b.textContent = nt;
+      b.onclick = () => {
+        chips.querySelectorAll('.nt-chip').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderFFSingle(type, nt, out);
+      };
+      chips.appendChild(b);
+    });
+    // "All" button
+    const all = document.createElement('button');
+    all.className = 'nt-chip';
+    all.textContent = 'ALL';
+    all.style.cssText = 'color:var(--gold);border-color:rgba(255,208,96,.3);';
+    all.onclick = () => {
+      chips.querySelectorAll('.nt-chip').forEach(x => x.classList.remove('active'));
+      all.classList.add('active');
+      renderFFAll(sets, out);
+    };
+    all.classList.add('active');
+    chips.prepend(all);
+  });
+}
+
+// ════════════════════════════════════════════
+//  BUILD LL(1) TABLE
+// ════════════════════════════════════════════
+function buildLL1(){
+  let html = `<table class="ll1-tbl"><thead><tr><th class="nt-col">Non-Terminal \\ Terminal</th>`;
+  LL1_COLS.forEach(c => {
+    html += `<th>${c === '$' ? '<span style="color:var(--gold)">$</span>' : esc(c)}</th>`;
+  });
+  html += `</tr></thead><tbody>`;
+  LL1_NTS.forEach(nt => {
+    html += `<tr><td class="nt-cell">${nt}</td>`;
+    LL1_COLS.forEach(t => {
+      const cell = LL1[nt]?.[t] || '';
+      if(cell){
+        const prod = `${nt} → ${cell}`;
+        html += `<td class="hit" title="${esc(prod)}"><span style="color:var(--warm)">${nt}</span> → <span style="color:var(--green)">${esc(cell)}</span></td>`;
+      } else {
+        html += `<td></td>`;
+      }
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('ll1Wrap').innerHTML = html;
+}
+
+// ════════════════════════════════════════════
+//  BUILD COMPILER UI
+// ════════════════════════════════════════════
+function buildUI(){
+  // test case buttons
+  const row = document.getElementById('tcRow');
+  TC.forEach(tc => {
+    const b = document.createElement('button');
+    b.className = 'tc-btn' + (tc.err ? ' err' : '');
+    b.textContent = tc.label;
+    b.onclick = () => {
+      document.getElementById('codeInput').value = tc.code;
+      row.querySelectorAll('.tc-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+    row.appendChild(b);
+  });
+
+  // pipeline
+  const pip = document.getElementById('pipeline');
+  PHASES.forEach((ph, i) => {
+    const nd = document.createElement('div');
+    nd.className = 'ph-node'; nd.id = 'pnode_'+ph.id;
+    nd.innerHTML = `<div class="ph-icon">${ph.icon}</div><div class="ph-lbl">${ph.name.replace('\n','<br>')}</div>`;
+    pip.appendChild(nd);
+    if(i < PHASES.length - 1){
+      const ar = document.createElement('div');
+      ar.className = 'ph-arrow'; ar.id = 'parr_'+i;
+      pip.appendChild(ar);
+    }
+  });
+
+  // phase panels
+  const grid = document.getElementById('phasesGrid');
+  PHASES.forEach((ph, i) => {
+    const p = document.createElement('div');
+    p.className = 'ph-panel'; p.id = 'panel_'+ph.id;
+    p.innerHTML = `
+      <div class="ph-hdr">
+        <span class="ph-num">0${i+1}</span>
+        <span class="ph-name">${ph.name.replace('\n',' ')}</span>
+        <span class="ph-status" id="st_${ph.id}">PENDING</span>
+      </div>
+      <div class="io-strip" id="ios_${ph.id}">
+        <div class="io-row">
+          <div class="io-half io-in"><div class="io-cap">◀ Input received</div><div class="io-val" id="ioin_${ph.id}">—</div></div>
+          <div class="io-half io-out"><div class="io-cap">Output passed ▶</div><div class="io-val" id="ioout_${ph.id}">—</div></div>
+        </div>
+      </div>
+      <div class="ph-body" id="body_${ph.id}"><span style="color:var(--text-dim)">// awaiting…</span></div>`;
+    grid.appendChild(p);
+  });
+
+  // speed slider
+  document.getElementById('speedSlider').oninput = function(){
+    document.getElementById('speedLabel').textContent = this.value + ' ms';
+  };
+}
+
+// ════════════════════════════════════════════
+//  LEXER
+// ════════════════════════════════════════════
+function tokenize(src){
+  const toks = []; let i = 0, ln = 1;
+  while(i < src.length){
+    if(src[i] === '\n'){ln++;i++;continue;}
+    if(/[ \t\r]/.test(src[i])){i++;continue;}
+    // string literal
+    if(src[i] === '"'){
+      let s = '"'; i++;
+      while(i < src.length && src[i] !== '"'){s += src[i]; if(src[i]==='\n')ln++; i++;}
+      if(i >= src.length) throw {msg:'Unterminated string literal', ln};
+      s += '"'; i++;
+      toks.push({t:'STRING', v:s, ln}); continue;
+    }
+    // identifier / keyword
+    if(/[a-zA-Z_]/.test(src[i])){
+      let w = '';
+      while(i < src.length && /\w/.test(src[i])) w += src[i++];
+      toks.push({t: KEYWORDS.includes(w) ? 'KW' : 'ID', v:w, ln}); continue;
+    }
+    // number (int or float)
+    if(/\d/.test(src[i])){
+      let n = '';
+      while(i < src.length && /\d/.test(src[i])) n += src[i++];
+      if(src[i] === '.' && /\d/.test(src[i+1])){
+        n += '.'; i++;
+        while(i < src.length && /\d/.test(src[i])) n += src[i++];
+        toks.push({t:'FLOAT', v:n, ln}); continue;
+      }
+      toks.push({t:'INT', v:n, ln}); continue;
+    }
+    // two-char operators
+    const two = src.slice(i,i+2);
+    if(['>=','<=','==','!='].includes(two)){toks.push({t:'OP',v:two,ln});i+=2;continue;}
+    // single-char
+    if('+-*/%'.includes(src[i])){toks.push({t:'OP',v:src[i],ln});i++;continue;}
+    if(src[i]==='>'||src[i]==='<'){toks.push({t:'OP',v:src[i],ln});i++;continue;}
+    if(src[i]==='='){toks.push({t:'ASSIGN',v:'=',ln});i++;continue;}
+    if(';({})'.includes(src[i])){toks.push({t:'PUNC',v:src[i],ln});i++;continue;}
+    // unknown
+    toks.push({t:'UNK',v:src[i],ln}); i++;
+  }
+  return toks;
+}
+
+// ════════════════════════════════════════════
+//  PARSER
+// ════════════════════════════════════════════
+function parse(toks){
+  let p = 0;
+  const peek  = () => toks[p];
+  const eat   = () => toks[p++];
+  const need  = v => {
+    const t = eat();
+    if(!t)   throw {msg:`Expected '${v}' but reached end of input`, ln:'?'};
+    if(t.v !== v) throw {msg:`Expected '${v}' but got '${t.v}'`, ln:t.ln};
+    return t;
+  };
+
+  function prog(){
+    const body = [];
+    while(p < toks.length) body.push(stmt());
+    return {k:'Prog', body};
+  }
+  function stmt(){
+    const t = peek();
+    if(!t) throw {msg:'Unexpected end of input', ln:'?'};
+    if(t.t==='KW' && ['int','string','float'].includes(t.v)) return decl();
+    if(t.t==='KW' && t.v==='if')    return ifSt();
+    if(t.t==='KW' && t.v==='while') return whileSt();
+    if(t.t==='KW' && t.v==='print') return printSt();
+    if(t.t==='ID') return assign();
+    throw {msg:`Unexpected token '${t.v}'`, ln:t.ln};
+  }
+  function decl(){
+    const dtype = eat().v;
+    const id = eat();
+    if(!id || id.t !== 'ID') throw {msg:`Expected identifier after '${dtype}'`, ln: id?id.ln:'?'};
+    need('=');
+    const val = expr(); need(';');
+    return {k:'Decl', dtype, name:id.v, val, ln:id.ln};
+  }
+  function assign(){
+    const id = eat(); need('='); const val = expr(); need(';');
+    return {k:'Assign', name:id.v, val, ln:id.ln};
+  }
+  function ifSt(){
+    const ln = peek().ln; eat();
+    need('('); const cond = expr(); need(')'); need('{');
+    const body = [];
+    while(peek() && peek().v !== '}') body.push(stmt()); need('}');
+    let eb = null;
+    if(peek() && peek().t==='KW' && peek().v==='else'){
+      eat(); need('{'); eb = [];
+      while(peek() && peek().v !== '}') eb.push(stmt()); need('}');
+    }
+    return {k:'If', cond, body, eb, ln};
+  }
+  function whileSt(){
+    const ln = peek().ln; eat();
+    need('('); const cond = expr(); need(')'); need('{');
+    const body = [];
+    while(peek() && peek().v !== '}') body.push(stmt()); need('}');
+    return {k:'While', cond, body, ln};
+  }
+  function printSt(){
+    const ln = peek().ln; eat();
+    need('('); const val = expr(); need(')'); need(';');
+    return {k:'Print', val, ln};
+  }
+  function expr(){return cmp();}
+  function cmp(){
+    let l = addSub(); const t = peek();
+    if(t && t.t==='OP' && ['<','>','<=','>=','==','!='].includes(t.v)){
+      eat(); return {k:'BinOp', op:t.v, l, r:addSub(), ln:t.ln};
+    }
+    return l;
+  }
+  function addSub(){
+    let l = mulDiv();
+    while(peek() && peek().t==='OP' && '+-'.includes(peek().v)){
+      const op = eat(); l = {k:'BinOp', op:op.v, l, r:mulDiv(), ln:op.ln};
+    }
+    return l;
+  }
+  function mulDiv(){
+    let l = primary();
+    while(peek() && peek().t==='OP' && '*/'.includes(peek().v)){
+      const op = eat(); l = {k:'BinOp', op:op.v, l, r:primary(), ln:op.ln};
+    }
+    return l;
+  }
+  function primary(){
+    const t = peek();
+    if(!t) throw {msg:'Expected expression, reached end of input', ln:'?'};
+    if(t.t==='INT')   {eat(); return {k:'Num',  v:Number(t.v), ln:t.ln};}
+    if(t.t==='FLOAT') {eat(); return {k:'FNum', v:parseFloat(t.v), ln:t.ln};}
+    if(t.t==='STRING'){eat(); return {k:'Str',  v:t.v.slice(1,-1), ln:t.ln};}
+    if(t.t==='ID')    {eat(); return {k:'Var',  name:t.v, ln:t.ln};}
+    if(t.v==='(')     {eat(); const e = expr(); need(')'); return e;}
+    throw {msg:`Unexpected token '${t.v}' in expression`, ln:t.ln};
+  }
+  return prog();
+}
+
+// ════════════════════════════════════════════
+//  SEMANTIC CHECKER
+// ════════════════════════════════════════════
+function semantic(ast){
+  const tbl = {}, errs = [];
+
+  function inferType(n){
+    if(!n) return 'unknown';
+    if(n.k==='Num')  return 'int';
+    if(n.k==='FNum') return 'float';
+    if(n.k==='Str')  return 'string';
+    if(n.k==='Var')  return tbl[n.name] ? tbl[n.name].dtype : 'unknown';
+    if(n.k==='BinOp'){
+      const lt = inferType(n.l), rt = inferType(n.r);
+      if(lt==='string' || rt==='string'){
+        if(lt !== rt) errs.push({msg:`Type mismatch in '${n.op}': cannot mix '${lt}' and '${rt}'`, ln:n.ln||'?'});
+        return 'string';
+      }
+      return (lt==='float' || rt==='float') ? 'float' : 'int';
+    }
+    return 'unknown';
+  }
+
+  function chkExpr(n){
+    if(!n) return;
+    if(n.k==='Var' && !tbl[n.name])
+      errs.push({msg:`Use of undeclared variable '${n.name}'`, ln:n.ln||'?'});
+    if(n.k==='BinOp'){ inferType(n); chkExpr(n.l); chkExpr(n.r); }
+  }
+
+  function chk(n){
+    if(!n) return;
+    if(n.k==='Prog'){ n.body.forEach(chk); return; }
+
+    if(n.k==='Decl'){
+      if(tbl[n.name]){ errs.push({msg:`Re-declaration of variable '${n.name}'`, ln:n.ln||'?'}); return; }
+      const et = inferType(n.val);
+      if(n.dtype==='int' && et==='float')
+        errs.push({msg:`Type mismatch at line ${n.ln||'?'}: cannot assign float literal '${n.val.v}' to 'int ${n.name}'. Declare as 'float ${n.name}' or use an integer value.`, ln:n.ln||'?'});
+      if((n.dtype==='int'||n.dtype==='float') && et==='string')
+        errs.push({msg:`Type mismatch: cannot assign string to '${n.dtype} ${n.name}'`, ln:n.ln||'?'});
+      if(n.dtype==='string' && (et==='int'||et==='float'))
+        errs.push({msg:`Type mismatch: cannot assign ${et} to 'string ${n.name}'`, ln:n.ln||'?'});
+      tbl[n.name] = {dtype:n.dtype, ln:n.ln};
+      chkExpr(n.val); return;
+    }
+    if(n.k==='Assign'){
+      if(!tbl[n.name]){
+        errs.push({msg:`Assignment to undeclared variable '${n.name}'`, ln:n.ln||'?'});
+      } else {
+        const et = inferType(n.val), dt = tbl[n.name].dtype;
+        if(dt==='int' && et==='float')
+          errs.push({msg:`Type mismatch: cannot assign float to 'int ${n.name}'`, ln:n.ln||'?'});
+        if((dt==='int'||dt==='float') && et==='string')
+          errs.push({msg:`Type mismatch: cannot assign string to '${dt} ${n.name}'`, ln:n.ln||'?'});
+      }
+      chkExpr(n.val); return;
+    }
+    if(n.k==='Print'){ chkExpr(n.val); return; }
+    if(n.k==='If'||n.k==='While'){
+      chkExpr(n.cond); n.body.forEach(chk);
+      if(n.eb) n.eb.forEach(chk);
+    }
+  }
+  chk(ast);
+  return {tbl, errs};
+}
+
+// ════════════════════════════════════════════
+//  IR GENERATION
+// ════════════════════════════════════════════
+let _tc = 0;
+function genIR(ast){
+  _tc = 0; let _lc = 0;
+  const ins = [];
+  const nt = () => 't' + (++_tc);
+  const nl = () => 'L' + (++_lc);
+
+  function ge(n){
+    if(!n) return '?';
+    if(n.k==='Num'||n.k==='FNum') return String(n.v);
+    if(n.k==='Str')  return `"${n.v}"`;
+    if(n.k==='Var')  return n.name;
+    if(n.k==='BinOp'){
+      const l = ge(n.l), r = ge(n.r), t = nt();
+      ins.push({op:n.op, res:t, a:l, b:r}); return t;
+    }
+    return '?';
+  }
+  function gs(n){
+    if(!n) return;
+    if(n.k==='Decl'||n.k==='Assign'){ins.push({op:'=', res:n.name, a:ge(n.val)}); return;}
+    if(n.k==='Print'){ins.push({op:'PRINT', res:ge(n.val)}); return;}
+    if(n.k==='If'){
+      const c=ge(n.cond), le=nl(), lend=nl();
+      ins.push({op:'IFFALSE', res:c, a:le});
+      n.body.forEach(gs);
+      if(n.eb) ins.push({op:'GOTO', res:lend});
+      ins.push({op:'LABEL', res:le});
+      if(n.eb){ n.eb.forEach(gs); ins.push({op:'LABEL', res:lend}); }
+      return;
+    }
+    if(n.k==='While'){
+      const ls=nl(), le=nl();
+      ins.push({op:'LABEL', res:ls});
+      const c=ge(n.cond);
+      ins.push({op:'IFFALSE', res:c, a:le});
+      n.body.forEach(gs);
+      ins.push({op:'GOTO', res:ls});
+      ins.push({op:'LABEL', res:le});
+      return;
+    }
+  }
+  ast.body.forEach(gs);
+  return ins;
+}
+
+// ════════════════════════════════════════════
+//  CODE GENERATION (pseudo-assembly)
+// ════════════════════════════════════════════
+function codeGen(ir){
+  const asm = ['section .data','section .text','global _start','_start:'];
+  const aops = {'+':'ADD','-':'SUB','*':'MUL','/':'DIV'};
+  const jops = {'<':'JL','>':'JG','<=':'JLE','>=':'JGE','==':'JE','!=':'JNE'};
+  ir.forEach(x => {
+    if(x.op==='LABEL'){asm.push(`${x.res}:`); return;}
+    if(x.op==='=')    {asm.push(`  MOV ${x.res}, ${x.a}`); return;}
+    if(aops[x.op])    {asm.push(`  MOV ${x.res}, ${x.a}`); asm.push(`  ${aops[x.op]} ${x.res}, ${x.b}`); return;}
+    if(jops[x.op])    {asm.push(`  CMP ${x.a}, ${x.b}`); asm.push(`  ${jops[x.op]}  ; → ${x.res}`); return;}
+    if(x.op==='IFFALSE'){asm.push(`  JZ  ${x.a}`); return;}
+    if(x.op==='GOTO')   {asm.push(`  JMP ${x.res}`); return;}
+    if(x.op==='PRINT')  {asm.push(`  SYS_WRITE ${x.res}`); return;}
+  });
+  asm.push('  SYS_EXIT 0');
+  return asm;
+}
+
+// ════════════════════════════════════════════
+//  EXECUTION
+// ════════════════════════════════════════════
+function execIR(ir){
+  const mem={}, out=[], trace=[];
+  let pc = 0;
+  const lbl = {};
+  ir.forEach((x,i) => { if(x.op==='LABEL') lbl[x.res]=i; });
+
+  function ev(v){
+    if(v === undefined || v === null) return 0;
+    const s = String(v);
+    if(/^-?\d+\.?\d*$/.test(s)) return Number(v);
+    if(s.startsWith('"')) return s.slice(1,-1);
+    return mem[v] !== undefined ? mem[v] : 0;
+  }
+
+  const cmpFn = {'<':(a,b)=>a<b,'>':(a,b)=>a>b,'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b,'==':(a,b)=>a===b,'!=':(a,b)=>a!==b};
+  let steps = 0;
+  while(pc < ir.length && steps < 50000){
+    steps++;
+    const x = ir[pc];
+    const pcs = String(pc).padStart(3,'0');
+    if(x.op==='LABEL'){pc++;continue;}
+
+    if(x.op==='='){
+      const v = ev(x.a); mem[x.res]=v;
+      trace.push({pc:pcs, i:`${x.res} = ${x.a}`, r:`${x.res} ← ${v}`}); pc++;
+    }
+    else if('+-*/'.includes(x.op)){
+      const a=ev(x.a), b=ev(x.b);
+      let r;
+      if(x.op==='+') r = (typeof a==='string'||typeof b==='string') ? ''+a+b : a+b;
+      else if(x.op==='-') r = a-b;
+      else if(x.op==='*') r = a*b;
+      else r = b!==0 ? a/b : 'DIV/0';
+      mem[x.res]=r;
+      trace.push({pc:pcs, i:`${x.res} = ${x.a} ${x.op} ${x.b}`, r:String(r)}); pc++;
+    }
+    else if(cmpFn[x.op]){
+      const a=ev(x.a), b=ev(x.b), r=cmpFn[x.op](a,b);
+      mem[x.res]=r;
+      trace.push({pc:pcs, i:`${x.res} = ${x.a} ${x.op} ${x.b}`, r:String(r)}); pc++;
+    }
+    else if(x.op==='IFFALSE'){
+      const c=ev(x.res);
+      trace.push({pc:pcs, i:`IFFALSE ${x.res} → ${x.a}`, r:`cond=${c}`});
+      pc = !c ? (lbl[x.a]!==undefined ? lbl[x.a] : pc)+1 : pc+1;
+    }
+    else if(x.op==='GOTO'){
+      trace.push({pc:pcs, i:`GOTO ${x.res}`, r:'jmp'});
+      pc = (lbl[x.res]!==undefined ? lbl[x.res] : pc)+1;
+    }
+    else if(x.op==='PRINT'){
+      const v=ev(x.res); out.push(String(v));
+      trace.push({pc:pcs, i:`PRINT ${x.res}`, r:`→ ${v}`}); pc++;
+    }
+    else pc++;
+  }
+  return {out, trace};
+}
+
+// ════════════════════════════════════════════
+//  RENDER HELPERS
+// ════════════════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderToks(toks){
+  const cls = {KW:'tk-kw',ID:'tk-id',INT:'tk-int',FLOAT:'tk-flt',OP:'tk-op',ASSIGN:'tk-op',PUNC:'tk-pun',STRING:'tk-str',UNK:'tk-unk'};
+  return toks.map(t =>
+    `<span class="tok ${cls[t.t]||'tk-pun'}" title="Line ${t.ln} · ${t.t}">${esc(t.v)}</span>`
+  ).join(' ');
+}
+
+function renderAST(n, d=0){
+  if(!n) return '';
+  const c = d===0 ? 'tree-root' : 'tree-node';
+  if(n.k==='Prog')   return `<div class="${c}"><span class="t-tag">Program</span>${n.body.map(x=>renderAST(x,d+1)).join('')}</div>`;
+  if(n.k==='Decl')   return `<div class="${c}"><span class="t-tag">Decl</span> <span class="t-val">[${n.dtype}] ${n.name}</span>${renderAST(n.val,d+1)}</div>`;
+  if(n.k==='Assign') return `<div class="${c}"><span class="t-tag">Assign</span> <span class="t-val">${n.name}</span>${renderAST(n.val,d+1)}</div>`;
+  if(n.k==='BinOp')  return `<div class="${c}"><span class="t-tag">BinOp</span> <span style="color:var(--warm)">${n.op}</span>${renderAST(n.l,d+1)}${renderAST(n.r,d+1)}</div>`;
+  if(n.k==='Num')    return `<div class="${c}"><span class="t-tag">Int</span> <span class="t-val">${n.v}</span></div>`;
+  if(n.k==='FNum')   return `<div class="${c}"><span class="t-tag">Float</span> <span style="color:#ffde70">${n.v}</span></div>`;
+  if(n.k==='Str')    return `<div class="${c}"><span class="t-tag">Str</span> <span style="color:#ffd060">"${esc(n.v)}"</span></div>`;
+  if(n.k==='Var')    return `<div class="${c}"><span class="t-tag">Var</span> <span class="t-val">${n.name}</span></div>`;
+  if(n.k==='Print')  return `<div class="${c}"><span class="t-tag">Print</span>${renderAST(n.val,d+1)}</div>`;
+  if(n.k==='If')     return `<div class="${c}"><span class="t-tag">If</span>${renderAST(n.cond,d+1)}<div class="tree-node"><span style="color:#ffb080">then</span>${n.body.map(x=>renderAST(x,d+2)).join('')}</div>${n.eb?`<div class="tree-node"><span style="color:#ffb080">else</span>${n.eb.map(x=>renderAST(x,d+2)).join('')}</div>`:''}</div>`;
+  if(n.k==='While')  return `<div class="${c}"><span class="t-tag">While</span>${renderAST(n.cond,d+1)}<div class="tree-node"><span style="color:#ffb080">body</span>${n.body.map(x=>renderAST(x,d+2)).join('')}</div></div>`;
+  return `<div class="${c}"><span class="t-tag">${n.k}</span></div>`;
+}
+
+function renderIR(ir){
+  const nm = {'+':'ADD','-':'SUB','*':'MUL','/':'DIV'};
+  return ir.map(x => {
+    if(x.op==='LABEL')  return `<div><span class="ir-lbl">${x.res}:</span></div>`;
+    if(x.op==='=')      return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">MOV</span>&nbsp; <span class="ir-reg">${x.res}</span> ← <span class="ir-reg">${x.a}</span></div>`;
+    if(nm[x.op])        return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">${nm[x.op]}</span>&nbsp; <span class="ir-reg">${x.res}</span> = <span class="ir-reg">${x.a}</span> ${x.op} <span class="ir-reg">${x.b}</span></div>`;
+    if(['<','>','<=','>=','==','!='].includes(x.op)) return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">CMP</span>&nbsp; <span class="ir-reg">${x.res}</span> = <span class="ir-reg">${x.a}</span> ${x.op} <span class="ir-reg">${x.b}</span></div>`;
+    if(x.op==='IFFALSE') return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">IFFALSE</span> <span class="ir-reg">${x.res}</span> → <span class="ir-lbl">${x.a}</span></div>`;
+    if(x.op==='GOTO')    return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">GOTO</span>    <span class="ir-lbl">${x.res}</span></div>`;
+    if(x.op==='PRINT')   return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">PRINT</span>   <span class="ir-reg">${x.res}</span></div>`;
+    return '';
+  }).join('');
+}
+
+function errBox(msg, hint=''){
+  return `<div class="err-box">
+    <div class="err-ttl">✗ Error Detected</div>
+    <div class="err-msg">${esc(msg)}</div>
+    ${hint ? `<div class="err-hint">💡 ${esc(hint)}</div>` : ''}
+  </div>`;
+}
+
+// ════════════════════════════════════════════
+//  PHASE STATE HELPERS
+// ════════════════════════════════════════════
+function phState(id, state, txt){
+  document.getElementById('panel_'+id).className = 'ph-panel ' + state;
+  document.getElementById('pnode_'+id).className = 'ph-node ' + state;
+  const s = document.getElementById('st_'+id);
+  s.className = 'ph-status ' + (state==='done'?'ok':state==='active'?'run':'err');
+  s.textContent = txt;
+}
+function phBody(id, html){ document.getElementById('body_'+id).innerHTML = html; }
+function phIO(id, inp, outp){
+  document.getElementById('ios_'+id).style.display = 'block';
+  document.getElementById('ioin_'+id).textContent  = inp;
+  document.getElementById('ioout_'+id).textContent = outp;
+}
+function litArr(i){ const a = document.getElementById('parr_'+i); if(a) a.classList.add('lit'); }
+function setP(v){ document.getElementById('pBar').style.width = v+'%'; }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function showFinalErr(msg, phase){
+  const fo = document.getElementById('finalOut');
+  fo.style.display = 'block';
+  document.getElementById('finalStatus').innerHTML = `<span style="color:var(--accent2)">● Exit 1 — stopped at ${esc(phase)}</span>`;
+  document.getElementById('finalLines').innerHTML  = `<div class="err-line">✗ ${esc(msg)}</div>`;
+  setP(0);
+}
+
+// ════════════════════════════════════════════
+//  MAIN COMPILER RUNNER
+// ════════════════════════════════════════════
+async function runCompiler(){
+  const src = document.getElementById('codeInput').value.trim();
+  if(!src) return;
+
+  const delay = () => sleep(Number(document.getElementById('speedSlider').value));
+
+  // reset all
+  document.getElementById('finalOut').style.display = 'none';
+  PHASES.forEach((ph,i) => {
+    phState(ph.id, '', 'PENDING');
+    phBody(ph.id, '<span style="color:var(--text-dim)">// awaiting…</span>');
+    document.getElementById('ios_'+ph.id).style.display = 'none';
+    const a = document.getElementById('parr_'+i); if(a) a.classList.remove('lit');
+  });
+  setP(0);
+
+  const lines   = src.split('\n');
+  const srcPrev = lines[0].slice(0,52) + (lines[0].length>52||lines.length>1 ? ' …' : '');
+
+  // ── LEXER ──────────────────────────────────────────────
+  phState('lexer','active','RUNNING…');
+  phIO('lexer', `Source (${src.length} chars, ${lines.length} lines):\n${srcPrev}`, 'Tokenising…');
+  phBody('lexer','<span style="color:var(--text-dim)">Scanning source → token stream…</span>');
+  setP(8); await delay();
+
+  let toks;
+  try {
+    toks = tokenize(src);
+    // check for illegal chars
+    const unks = toks.filter(t => t.t==='UNK');
+    if(unks.length > 0) throw {msg:`Illegal character '${unks[0].v}' at line ${unks[0].ln}`, ln:unks[0].ln};
+
+    const stats  = `${toks.length} tokens  ·  KW: ${toks.filter(t=>t.t==='KW').length}  ·  ID: ${toks.filter(t=>t.t==='ID').length}  ·  INT: ${toks.filter(t=>t.t==='INT').length}  ·  FLOAT: ${toks.filter(t=>t.t==='FLOAT').length}`;
+    const preview= toks.slice(0,8).map(t=>t.v).join(' ') + (toks.length>8?' …':'');
+    phBody('lexer', `<div style="line-height:2.1;margin-bottom:8px">${renderToks(toks)}</div><div style="color:var(--text-dim);font-size:.63rem">${stats}</div>`);
+    phIO('lexer', `Source: ${srcPrev}`, `Token stream [${toks.length}]: ${preview}`);
+    phState('lexer','done','✓ OK'); litArr(0); setP(18);
+  } catch(e){
+    phBody('lexer', errBox(e.msg||e.message, 'Check for illegal characters or unterminated string literals.'));
+    phIO('lexer', `Source: ${srcPrev}`, '— halted —');
+    phState('lexer','error','✗ ERROR');
+    showFinalErr('Lexical Error: '+(e.msg||e.message), 'LEXER'); return;
+  }
+
+  // ── PARSER ─────────────────────────────────────────────
+  phState('parser','active','RUNNING…');
+  const tokPrev = toks.slice(0,7).map(t=>t.v).join(' ') + (toks.length>7?' …':'');
+  phIO('parser', `Token stream [${toks.length}]: ${tokPrev}`, 'Building AST…');
+  phBody('parser','<span style="color:var(--text-dim)">Parsing tokens → Abstract Syntax Tree…</span>');
+  setP(28); await delay();
+
+  let ast;
+  try {
+    ast = parse(toks);
+    const astPrev = 'Program → ' + ast.body.map(n=>n.k+(n.name?':'+n.name:'')).join(', ');
+    phBody('parser', renderAST(ast));
+    phIO('parser', `Tokens [${toks.length}]: ${tokPrev}`, `AST: ${astPrev.slice(0,64)}${astPrev.length>64?'…':''}`);
+    phState('parser','done','✓ OK'); litArr(1); setP(38);
+  } catch(e){
+    const msg = e.msg||e.message;
+    phBody('parser', errBox(msg+(e.ln&&e.ln!=='?'?` (line ${e.ln})`:''), 'Check for missing { }, ( ), or semicolons ;'));
+    phIO('parser', `Tokens [${toks.length}]`, '— halted —');
+    phState('parser','error','✗ ERROR');
+    showFinalErr('Syntax Error'+(e.ln&&e.ln!=='?'?' at line '+e.ln:'')+': '+msg, 'PARSER'); return;
+  }
+
+  // ── SEMANTIC ───────────────────────────────────────────
+  phState('sem','active','RUNNING…');
+  const astSumm = `Program with ${ast.body.length} statement(s)`;
+  phIO('sem', `AST: ${astSumm}`, 'Type-checking…');
+  phBody('sem','<span style="color:var(--text-dim)">Type checking · symbol table · scope rules…</span>');
+  setP(48); await delay();
+
+  const {tbl, errs} = semantic(ast);
+
+  if(errs.length > 0){
+    const HINTS = {
+      'float':         'Declare as float, or use an integer literal (e.g. int a = 5;).',
+      'undeclared':    'Declare the variable before its first use.',
+      're-declaration':'Variable names must be unique within the same scope.',
+      'string':        'Cannot mix string with numeric types in arithmetic expressions.',
+      'cannot assign': 'Ensure the right-hand side type matches the declared variable type.',
+    };
+    function hint(msg){
+      const k = Object.keys(HINTS).find(k => msg.toLowerCase().includes(k));
+      return k ? HINTS[k] : 'Review your variable declarations and type assignments.';
+    }
+    phBody('sem', errs.map(e => errBox(e.msg+(e.ln&&e.ln!=='?'?` [line ${e.ln}]`:''), hint(e.msg))).join(''));
+    phIO('sem', `AST: ${astSumm}`, '— halted —');
+    phState('sem','error','✗ ERROR');
+    showFinalErr('Semantic Error'+(errs[0].ln&&errs[0].ln!=='?'?' at line '+errs[0].ln:'')+': '+errs[0].msg, 'SEMANTIC'); return;
+  }
+
+  const entries = Object.entries(tbl);
+  const rows = entries.map(([k,v]) =>
+    `<tr><td>${esc(k)}</td><td style="color:var(--warm)">${v.dtype}</td><td style="color:var(--green)">✓ init</td><td style="color:var(--text-dim)">L${v.ln||'?'}</td></tr>`
+  ).join('');
+  phBody('sem', `<table class="sym-tbl"><thead><tr><th>Identifier</th><th>Type</th><th>Status</th><th>Line</th></tr></thead><tbody>${rows}</tbody></table>`);
+  const symSumm = entries.map(([k,v])=>`${k}:${v.dtype}`).join(', ');
+  phIO('sem', `AST (${ast.body.length} stmts)`, `Symbol table [${entries.length} entries]: ${symSumm}`);
+  phState('sem','done','✓ OK'); litArr(2); setP(58);
+
+  // ── IR ─────────────────────────────────────────────────
+  phState('ir','active','RUNNING…');
+  phIO('ir', `AST + symbol table [${entries.length} vars]`, 'Generating 3-address code…');
+  phBody('ir','<span style="color:var(--text-dim)">Lowering AST → 3-address intermediate code…</span>');
+  setP(65); await delay();
+
+  const ir = genIR(ast);
+  const irPrev = ir.slice(0,3).map(x=>x.op+(x.res?' '+x.res:'')).join(', ') + (ir.length>3?' …':'');
+  phBody('ir', renderIR(ir) + `<div style="margin-top:8px;color:var(--text-dim);font-size:.63rem">Instructions: <span style="color:var(--accent)">${ir.length}</span> &nbsp;·&nbsp; Temp vars: <span style="color:var(--green)">${_tc}</span></div>`);
+  phIO('ir', 'AST + symbol table', `IR [${ir.length} instr]: ${irPrev}`);
+  phState('ir','done','✓ OK'); litArr(3); setP(75);
+
+  // ── CODE GEN ───────────────────────────────────────────
+  phState('cg','active','RUNNING…');
+  phIO('cg', `IR [${ir.length} instructions]`, 'Emitting assembly…');
+  phBody('cg','<span style="color:var(--text-dim)">Mapping IR → pseudo-assembly target code…</span>');
+  setP(82); await delay();
+
+  const asm = codeGen(ir);
+  phBody('cg', asm.map(l => {
+    if(l.endsWith(':')) return `<div><span class="ir-lbl">${esc(l)}</span></div>`;
+    const m = l.match(/^\s+(\S+)\s*(.*)?$/);
+    if(m) return `<div class="ir-ln">&nbsp;&nbsp;<span class="ir-op">${m[1]}</span>&nbsp;<span class="ir-reg">${esc(m[2]||'')}</span></div>`;
+    return `<div class="ir-ln">${esc(l)}</div>`;
+  }).join(''));
+  phIO('cg', `IR [${ir.length} instructions]`, `Pseudo-assembly [${asm.length} lines]`);
+  phState('cg','done','✓ OK'); litArr(4); setP(90);
+
+  // ── EXECUTION ──────────────────────────────────────────
+  phState('exec','active','RUNNING…');
+  phIO('exec', `IR [${ir.length} instructions]`, 'Executing…');
+  phBody('exec','<span style="color:var(--text-dim)">Step-by-step execution trace…</span>');
+  setP(95); await delay();
+
+  const {out, trace} = execIR(ir);
+  phBody('exec', trace.map(s =>
+    `<div class="ex-step"><span class="ex-pc">[${s.pc}]</span><span class="ex-ins">${esc(s.i)}</span><span class="ex-res">${esc(s.r)}</span></div>`
+  ).join(''));
+  phIO('exec', `IR [${ir.length} instructions]`, `Output: ${out.length?out.join(', '):'(none)'}  ·  Steps: ${trace.length}`);
+  phState('exec','done','✓ OK'); setP(100);
+
+  // ── FINAL OUTPUT ───────────────────────────────────────
+  const fo = document.getElementById('finalOut');
+  fo.style.display = 'block';
+  document.getElementById('finalStatus').innerHTML = `<span style="color:var(--green)">● Exit 0 — ${trace.length} steps</span>`;
+  document.getElementById('finalLines').innerHTML = out.length > 0
+    ? out.map(o => `<div class="out-line">▸ ${esc(o)}</div>`).join('')
+    : `<div style="color:var(--text-dim);font-family:'Share Tech Mono',monospace;padding:3px">(no output)</div>`;
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+buildUI();
+buildGrammar();
+buildFFTab();
+buildLL1();
+document.getElementById('codeInput').value = TC[0].code;
+document.querySelector('.tc-btn').classList.add('active');
+</script>
+</body>
+</html>
